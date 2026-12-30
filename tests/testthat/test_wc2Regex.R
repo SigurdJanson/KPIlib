@@ -43,9 +43,25 @@ test_that("wc2Regex handles multiple leading/trailing wild cards", {
 })
 
 
-# test_that("wc2Regex handles attempts to escape wild cards", {
-#   expect_identical(wc2Regex("\\*"), "^.*\\\\.*$")
-# })
+test_that("escaped wild cards match literal characters in standard searches", {
+  values <- c("a*b", "a?b", "axb", "a\\b")
+  for (useOr in c(TRUE, FALSE)) {
+    matches <- function(query) grepl(wc2Regex(query, OR = useOr), values, perl = TRUE)
+    expect_identical(matches("\\*"), c(TRUE, FALSE, FALSE, FALSE))
+    expect_identical(matches("\\?"), c(FALSE, TRUE, FALSE, FALSE))
+    expect_identical(matches("a\\*?"), c(TRUE, FALSE, FALSE, FALSE))
+    expect_identical(matches("*\\?b"), c(FALSE, TRUE, FALSE, FALSE))
+    expect_identical(matches("a\\\\*b"), c(FALSE, FALSE, FALSE, TRUE))
+  }
+})
+
+test_that("an escaped asterisk remains a separate search term", {
+  values <- c("a*", "a", "*", "b")
+  expect_identical(grepl(wc2Regex("a \\*", OR = TRUE), values, perl = TRUE),
+                   c(TRUE, TRUE, TRUE, FALSE))
+  expect_identical(grepl(wc2Regex("a \\*", OR = FALSE), values, perl = TRUE),
+                   c(TRUE, FALSE, FALSE, FALSE))
+})
 
 
 # =================

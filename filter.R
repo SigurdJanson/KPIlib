@@ -21,25 +21,29 @@ escapeRegex <- function(string) {
 #' as a wildcard search would have
 #' @noRd
 wc2Regex <- function(x, OR = TRUE) {
+  # Keep escaped wild cards literal through trimming and glob2rx().
+  # The final grepl(..., perl = TRUE) understands these hex escapes.
+  literals <- c("\\*" = "\\x2a", "\\?" = "\\x3f", "\\\\" = "\\x5c", "\\" = "\\x5c")
+  escapes <- gregexpr("\\\\[*?\\\\]?", x, perl = TRUE)
+  regmatches(x, escapes) <- lapply(regmatches(x, escapes), function(s) literals[s])
+
   # Remove leading, trailing and repeated white spaces
   x <- gsub("(?<=[\\s])\\s*|^\\s+|\\s+$", "", x, perl = TRUE)
   # Remove surrounding spaces around an asterisk
   x <- gsub("\\s*(\\*)\\s*", "\\1", x)
-  
+  # Escape regex operators, leaving wild cards and hex escapes intact
+  x <- gsub("([.|()^{}+$]|\\[|\\])", "\\\\\\1", x)
+
   if (OR) {
     # Replace leading/Trailing wild cards by single ones
-    x <- gsub("^[\\*\\?]*(.*?)[\\*\\?]*$", "*\\1*", x)
-    # 'escapeRegex' without wild card characters
-    x <- gsub("([.|()\\^{}+$]|\\[|\\])", "\\\\\\1", x)
+    x <- gsub("^[*?]*(.*?)[*?]*$", "*\\1*", x)
     # Make it an 'OR' expression
     x <- gsub(" ", "|", x)
     x <- glob2rx(x, trim.head = FALSE, trim.tail = FALSE)
   }
   else { # AND - use "(?=.*s1)(?=.*s2)"
     # Remove leading/Trailing wild cards
-    x <- gsub("^[\\*\\?]*(.*?)[\\*\\?]*$", "\\1", x)
-    # 'escapeRegex' without wild card characters
-    x <- gsub("([.|()\\^{}+$]|\\[|\\])", "\\\\\\1", x)
+    x <- gsub("^[*?]*(.*?)[*?]*$", "\\1", x)
     # Make it an 'AND' expression
     Operands <- strsplit(x, " ") |> 
       unlist() |>

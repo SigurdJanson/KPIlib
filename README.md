@@ -47,8 +47,8 @@ can use the wild cards `?` and `*`.
 
 - `?` is a placeholder that represents any single character.
 - `*` represents one or more characters.
-- That implies that you cannot search for ? or \* characters. They are
-  always placeholders.
+- Use `\?` or `\*` to search for a literal question mark or asterisk.
+- Use `\\` to search for a backslash before a wild card.
 
 ### Reg-Ex Mode
 
